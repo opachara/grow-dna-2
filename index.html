@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Grow a DNA</title>
+
+<style>
+
+body{
+font-family: Arial;
+background:#87CEEB;
+text-align:center;
+}
+
+.plant{
+width:100px;
+height:100px;
+background:green;
+margin:10px;
+display:inline-block;
+color:white;
+padding-top:20px;
+cursor:pointer;
+}
+
+.shop{
+background:white;
+padding:10px;
+margin:10px;
+}
+
+button{
+margin:5px;
+padding:10px;
+cursor:pointer;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>🌱 Grow a DNA 🧬</h1>
+
+<h2>Dinheiro: $<span id="money">50</span></h2>
+
+<div class="shop">
+<h2>🏪 Loja</h2>
+
+<button onclick="buyPlant('comum',10)">🌱 Comum</button>
+<button onclick="buyPlant('rara',25)">🌸 Rara</button>
+<button onclick="buyPlant('lendaria',50)">✨ Lendária</button>
+
+</div>
+
+<div class="shop">
+<h2>🎒 Inventário</h2>
+<div id="inventory"></div>
+</div>
+
+<div class="shop">
+<h2>🔬 Laboratório</h2>
+
+<div id="lab">Selecione uma planta</div>
+
+<button onclick="extractMoney()">Extrair 💰</button>
+<button onclick="extractGrowth()">Extrair ⏱</button>
+<button onclick="extractMutation()">Extrair 🧬</button>
+
+<br><br>
+
+<button onclick="applyMoney()">Aplicar 💰</button>
+<button onclick="applyGrowth()">Aplicar ⏱</button>
+<button onclick="applyMutation()">Aplicar 🧬</button>
+
+<h3>Estoque Genes</h3>
+
+<div id="genes"></div>
+
+</div>
+
+<div class="shop">
+<h2>💰 Venda</h2>
+<div id="sell"></div>
+</div>
+
+<div id="garden"></div>
+
+<script>
+
+let money = 50
+let inventory = []
+let labPlant = null
+
+let genes = {
+money:0,
+growth:0,
+mutation:0
+}
+
+const garden = document.getElementById("garden")
+const inventoryDiv = document.getElementById("inventory")
+const sellDiv = document.getElementById("sell")
+const lab = document.getElementById("lab")
+const genesDiv = document.getElementById("genes")
+
+load()
+
+function save(){
+localStorage.setItem("money",money)
+localStorage.setItem("inventory",JSON.stringify(inventory))
+localStorage.setItem("genes",JSON.stringify(genes))
+}
+
+function load(){
+
+let m = localStorage.getItem("money")
+let i = localStorage.getItem("inventory")
+let g = localStorage.getItem("genes")
+
+if(m) money = Number(m)
+if(i) inventory = JSON.parse(i)
+if(g) genes = JSON.parse(g)
+
+updateMoney()
+renderInventory()
+renderSell()
+renderGenes()
+
+}
+
+function renderGenes(){
+
+genesDiv.innerHTML = `
+💰 Dinheiro: ${genes.money}<br>
+⏱ Crescimento: ${genes.growth}<br>
+🧬 Mutação: ${genes.mutation}
+`
+
+save()
+
+}
+
+function updateMoney(){
+document.getElementById("money").innerText = Math.floor(money)
+save()
+}
+
+function createDNA(type){
+
+let base = 3
+
+if(type=="rara") base = 5
+if(type=="lendaria") base = 7
+
+return{
+type:type,
+moneyGene: Math.floor(Math.random()*base)+1,
+growth: Math.floor(Math.random()*base)+1,
+mutationRate: Math.floor(Math.random()*base)+1,
+mutation:null
+}
+
+}
+
+function getMultiplier(gene){
+return 1 + ((gene-1) * 0.1)
+}
+
+function buyPlant(type,price){
+
+if(money < price) return
+
+money -= price
+updateMoney()
+
+plant(createDNA(type))
+
+}
+
+function plant(dna){
+
+let div = document.createElement("div")
+div.className="plant"
+div.innerText="🌱"
+
+let grow = 6000 - (dna.growth * 500)
+
+setTimeout(()=>{
+
+div.innerText="🌳"
+
+div.onclick=()=>{
+
+inventory.push(dna)
+renderInventory()
+renderSell()
+save()
+
+div.remove()
+
+}
+
+},grow)
+
+garden.appendChild(div)
+
+}
+
+function getValue(dna){
+
+let base = 20
+
+if(dna.type=="rara") base=40
+if(dna.type=="lendaria") base=80
+
+let value = base * getMultiplier(dna.moneyGene)
+
+if(dna.mutation) value+=100
+
+return Math.floor(value)
+
+}
+
+function getInfo(dna){
+
+return`
+Tipo: ${dna.type}
+
+💰 Dinheiro: ${dna.moneyGene}
+⏱ Crescimento: ${dna.growth}
+🧬 Mutação: ${dna.mutationRate}
+
+Valor: $${getValue(dna)}
+`
+
+}
+
+function renderInventory(){
+
+inventoryDiv.innerHTML=""
+
+inventory.forEach((p,i)=>{
+
+let b=document.createElement("button")
+
+b.innerText="🌱"
+b.title=getInfo(p)
+
+b.onclick=()=>{
+labPlant = p
+lab.innerText = getInfo(p)
+}
+
+inventoryDiv.appendChild(b)
+
+})
+
+}
+
+function extractMoney(){
+if(!labPlant) return
+if(labPlant.moneyGene<=1) return
+
+labPlant.moneyGene--
+genes.money++
+
+renderInventory()
+renderGenes()
+}
+
+function extractGrowth(){
+if(!labPlant) return
+if(labPlant.growth<=1) return
+
+labPlant.growth--
+genes.growth++
+
+renderInventory()
+renderGenes()
+}
+
+function extractMutation(){
+if(!labPlant) return
+if(labPlant.mutationRate<=1) return
+
+labPlant.mutationRate--
+genes.mutation++
+
+renderInventory()
+renderGenes()
+}
+
+function applyMoney(){
+if(!labPlant) return
+if(genes.money<=0) return
+
+genes.money--
+labPlant.moneyGene++
+
+renderInventory()
+renderGenes()
+}
+
+function applyGrowth(){
+if(!labPlant) return
+if(genes.growth<=0) return
+
+genes.growth--
+labPlant.growth++
+
+renderInventory()
+renderGenes()
+}
+
+function applyMutation(){
+if(!labPlant) return
+if(genes.mutation<=0) return
+
+genes.mutation--
+labPlant.mutationRate++
+
+renderInventory()
+renderGenes()
+}
+
+function renderSell(){
+
+sellDiv.innerHTML=""
+
+inventory.forEach((p,i)=>{
+
+let b=document.createElement("button")
+
+b.innerText="$"+getValue(p)
+
+b.onclick=()=>{
+
+money+=getValue(p)
+inventory.splice(i,1)
+
+updateMoney()
+renderInventory()
+renderSell()
+
+}
+
+sellDiv.appendChild(b)
+
+})
+
+}
+
+</script>
+
+</body>
+</html>
